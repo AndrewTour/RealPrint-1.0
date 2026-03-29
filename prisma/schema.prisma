@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Office {
+  id        String     @id @default(uuid())
+  name      String
+  address   String
+  users     User[]
+  campaigns Campaign[]
+}
+
+model User {
+  id        String     @id @default(uuid())
+  name      String
+  email     String     @unique
+  role      String     // SUPER_ADMIN, AGENCY_ADMIN, AGENT, MARKETING, PRINTER, DISTRIBUTOR, READ_ONLY
+  officeId  String?
+  office    Office?    @relation(fields: [officeId], references: [id])
+  campaigns Campaign[]
+}
+
+model Campaign {
+  id             String     @id @default(uuid())
+  title          String
+  type           String     // JUST_LISTED, JUST_SOLD, AUCTION, MARKET_UPDATE, FARMING, ONE_OFF
+  objective      String?
+  status         String     @default("DRAFT") // DRAFT, AWAITING_ARTWORK, APPROVED, SENT_TO_PRINTER, IN_PRODUCTION, DISPATCHED, DISTRIBUTION_STARTED, COMPLETED, CANCELLED
+  
+  agentId        String
+  agent          User       @relation(fields: [agentId], references: [id])
+  
+  officeId       String
+  office         Office     @relation(fields: [officeId], references: [id])
+  
+  artworkUrl     String?
+  
+  // Print Specs
+  printSize      String?
+  printStock     String?
+  printSides     String?
+  printFinish    String?
+  
+  // Quantities & Cost
+  totalQuantity  Int        @default(0)
+  totalCost      Float      @default(0)
+  
+  // Scheduling
+  targetDropDate DateTime?
+  
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  
+  dropAreas      DropArea[]
+  statusHistory  JobStatusHistory[]
+}
+
+model DropArea {
+  id          String   @id @default(uuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+  type        String   // SUBURB, RADIUS, POLYGON
+  name        String
+  households  Int
+  geometry    String   // JSON string of coordinates/data
+}
+
+model JobStatusHistory {
+  id          String   @id @default(uuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+  status      String
+  notes       String?
+  createdAt   DateTime @default(now())
+}
+
+model Supplier {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  apiEndpoint String?
+  type        String   // PRINTER, DISTRIBUTOR
+}
